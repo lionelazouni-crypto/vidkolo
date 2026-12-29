@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vidkolo — Collez, choisissez, téléchargez</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0f1020;color:#f4f3ff;padding:24px 16px}
+main{max-width:640px;margin:auto}h1{font-size:2.4rem;margin:32px 0 4px;text-align:center}h1 span{color:#ffb21a}
+p{text-align:center;color:#b9b6d6}form{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0}
+input{flex:1;min-width:220px;padding:14px;border-radius:10px;border:1px solid #363859;background:#1a1b33;color:inherit;font-size:1rem}
+button,.f{padding:14px 20px;border:0;border-radius:10px;background:#ffb21a;color:#17120a;font-weight:700;cursor:pointer;text-decoration:none}
+button:disabled{opacity:.6}#res{background:#1a1b33;border-radius:14px;padding:16px}
+#vue img{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;object-fit:contain}
+.liste{display:flex;flex-wrap:wrap;gap:8px}small{display:block;text-align:center;color:#8d8aae;margin-top:32px}
+</style></head><body><main>
+<h1>Vid<span>kolo</span></h1><p>Collez le lien d'une vidéo ou d'un audio.</p>
+<form id="form"><input id="url" type="url" required placeholder="https://..." aria-label="Lien"><button id="go">Analyser</button></form>
+<p id="msg" role="status"></p>
+<section id="res" hidden><div id="vue"></div><h2 id="titre"></h2><div class="liste" id="liste"></div></section>
+<small>Téléchargez uniquement des contenus dont vous avez les droits ou l'autorisation.</small>
+</main><script>
+const $=id=>document.getElementById(id);
+$("form").onsubmit=async e=>{
+  e.preventDefault();const url=$("url").value.trim();
+  $("res").hidden=true;$("go").disabled=true;$("msg").textContent="Analyse en cours…";
+  try{
+    const r=await fetch("/api/info",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+    const d=await r.json();if(!r.ok)throw new Error(d.erreur);
+    const el=document.createElement("img");el.src=d.image||"";el.alt="Image de la vidéo";el.referrerPolicy="no-referrer";
+    $("vue").replaceChildren(el);$("titre").textContent=d.titre;
+    const choix=[...d.qualites.map(q=>[q,"MP4 "+q+"p"]),["mp3","Audio MP3"],["m4a","Audio M4A"]];
+    $("liste").replaceChildren(...choix.map(([v,t])=>{const a=document.createElement("a");a.className="f";a.textContent=t;
+      a.href="/api/telecharger?"+new URLSearchParams({url,format:v});
+      a.onclick=()=>$("msg").textContent="Préparation du fichier, patientez…";return a;}));
+    $("res").hidden=false;$("msg").textContent="";
+  }catch(err){$("msg").textContent=err.message||"Erreur de connexion.";}
+  $("go").disabled=false;
+};
+</script></body></html>
